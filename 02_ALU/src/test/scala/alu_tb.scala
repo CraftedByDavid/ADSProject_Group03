@@ -455,3 +455,267 @@ class ALUSrlTest extends AnyFlatSpec with ChiselScalatestTester {
     }
   }
 }
+
+// Test PASSB operation
+class ALUPassbTest extends AnyFlatSpec with ChiselScalatestTester {
+
+  "ALU_PASSB_Tester" should "test PASSB operation" in {
+
+    test(new ALU).withAnnotations(Seq(WriteVcdAnnotation)) { dut =>
+
+      dut.clock.setTimeout(0)
+
+      // Test 1: Basic pass (operandB goes straight to the output)
+      dut.io.operandA.poke("h00000005".U)
+      dut.io.operandB.poke("h00000009".U)
+      dut.io.operation.poke(ALUOp.PASSB)
+      dut.io.aluResult.expect("h00000009".U)
+      println("PASS: Test 1 - Basic pass (B = 9)")
+      dut.clock.step(1)
+
+      // Test 2: operandA must be ignored
+      dut.io.operandA.poke("h00000064".U)
+      dut.io.operandB.poke("h00000000".U)
+      dut.io.aluResult.expect("h00000000".U)
+      println("PASS: Test 2 - operandA ignored (A = 100, B = 0)")
+      dut.clock.step(1)
+
+      // Test 3: operandA is zero
+      dut.io.operandA.poke("h00000000".U)
+      dut.io.operandB.poke("h00000007".U)
+      dut.io.aluResult.expect("h00000007".U)
+      println("PASS: Test 3 - operandA is zero (B = 7)")
+      dut.clock.step(1)
+
+      // Test 4: All 32 bits of operandB pass through
+      dut.io.operandA.poke("h00000000".U)
+      dut.io.operandB.poke("hFFFFFFFF".U)
+      dut.io.aluResult.expect("hFFFFFFFF".U)
+      println("PASS: Test 4 - Maximum operandB passes through")
+      dut.clock.step(1)
+
+      // Test 5: Different bit patterns in A and B (no mixing)
+      dut.io.operandA.poke("h55555555".U)
+      dut.io.operandB.poke("hAAAAAAAA".U)
+      dut.io.aluResult.expect("hAAAAAAAA".U)
+      println("PASS: Test 5 - No mixing of A and B")
+      dut.clock.step(1)
+
+      println("---------------------------------------")
+      println("ALL 5 PASSB TEST CASES PASSED SUCCESSFULLY")
+      println("---------------------------------------")
+    }
+  }
+}
+
+// Test SLT operation
+class ALUSltTest extends AnyFlatSpec with ChiselScalatestTester {
+
+  "ALU_SLT_Tester" should "test SLT operation" in {
+
+    test(new ALU).withAnnotations(Seq(WriteVcdAnnotation)) { dut =>
+
+      dut.clock.setTimeout(0)
+
+      // Test 1: Smaller positive vs larger positive (3 < 5)
+      dut.io.operandA.poke("h00000003".U)
+      dut.io.operandB.poke("h00000005".U)
+      dut.io.operation.poke(ALUOp.SLT)
+      dut.io.aluResult.expect("h00000001".U)
+      println("PASS: Test 1 - 3 < 5 gives 1")
+      dut.clock.step(1)
+
+      // Test 2: Larger positive vs smaller positive (5 < 3 is false)
+      dut.io.operandA.poke("h00000005".U)
+      dut.io.operandB.poke("h00000003".U)
+      dut.io.aluResult.expect("h00000000".U)
+      println("PASS: Test 2 - 5 < 3 gives 0")
+      dut.clock.step(1)
+
+      // Test 3: Equal operands (7 < 7 is false)
+      dut.io.operandA.poke("h00000007".U)
+      dut.io.operandB.poke("h00000007".U)
+      dut.io.aluResult.expect("h00000000".U)
+      println("PASS: Test 3 - Equal operands give 0")
+      dut.clock.step(1)
+
+      // Test 4: Negative vs positive (-1 < 1, signed trap)
+      dut.io.operandA.poke("hFFFFFFFF".U)
+      dut.io.operandB.poke("h00000001".U)
+      dut.io.aluResult.expect("h00000001".U)
+      println("PASS: Test 4 - Signed: -1 < 1 gives 1")
+      dut.clock.step(1)
+
+      // Test 5: Positive vs negative (1 < -1 is false)
+      dut.io.operandA.poke("h00000001".U)
+      dut.io.operandB.poke("hFFFFFFFF".U)
+      dut.io.aluResult.expect("h00000000".U)
+      println("PASS: Test 5 - Signed: 1 < -1 gives 0")
+      dut.clock.step(1)
+
+      // Test 6: Two negatives (-2 < -1)
+      dut.io.operandA.poke("hFFFFFFFE".U)
+      dut.io.operandB.poke("hFFFFFFFF".U)
+      dut.io.aluResult.expect("h00000001".U)
+      println("PASS: Test 6 - Two negatives: -2 < -1 gives 1")
+      dut.clock.step(1)
+
+      // Test 7: Most negative vs most positive number
+      dut.io.operandA.poke("h80000000".U)
+      dut.io.operandB.poke("h7FFFFFFF".U)
+      dut.io.aluResult.expect("h00000001".U)
+      println("PASS: Test 7 - Most negative < most positive gives 1")
+      dut.clock.step(1)
+
+      println("---------------------------------------")
+      println("ALL 7 SLT TEST CASES PASSED SUCCESSFULLY")
+      println("---------------------------------------")
+    }
+  }
+}
+
+// Test SLTU operation
+class ALUSltuTest extends AnyFlatSpec with ChiselScalatestTester {
+
+  "ALU_SLTU_Tester" should "test SLTU operation" in {
+
+    test(new ALU).withAnnotations(Seq(WriteVcdAnnotation)) { dut =>
+
+      dut.clock.setTimeout(0)
+
+      // Test 1: Smaller vs larger (3 < 5)
+      dut.io.operandA.poke("h00000003".U)
+      dut.io.operandB.poke("h00000005".U)
+      dut.io.operation.poke(ALUOp.SLTU)
+      dut.io.aluResult.expect("h00000001".U)
+      println("PASS: Test 1 - 3 < 5 gives 1")
+      dut.clock.step(1)
+
+      // Test 2: Larger vs smaller (5 < 3 is false)
+      dut.io.operandA.poke("h00000005".U)
+      dut.io.operandB.poke("h00000003".U)
+      dut.io.aluResult.expect("h00000000".U)
+      println("PASS: Test 2 - 5 < 3 gives 0")
+      dut.clock.step(1)
+
+      // Test 3: Equal operands (7 < 7 is false)
+      dut.io.operandA.poke("h00000007".U)
+      dut.io.operandB.poke("h00000007".U)
+      dut.io.aluResult.expect("h00000000".U)
+      println("PASS: Test 3 - Equal operands give 0")
+      dut.clock.step(1)
+
+      // Test 4: Unsigned trap - 0xFFFFFFFF is the LARGEST number, not -1
+      dut.io.operandA.poke("hFFFFFFFF".U)
+      dut.io.operandB.poke("h00000001".U)
+      dut.io.aluResult.expect("h00000000".U)
+      println("PASS: Test 4 - Unsigned: 0xFFFFFFFF < 1 gives 0")
+      dut.clock.step(1)
+
+      // Test 5: Small vs largest number (1 < 0xFFFFFFFF)
+      dut.io.operandA.poke("h00000001".U)
+      dut.io.operandB.poke("hFFFFFFFF".U)
+      dut.io.aluResult.expect("h00000001".U)
+      println("PASS: Test 5 - Unsigned: 1 < 0xFFFFFFFF gives 1")
+      dut.clock.step(1)
+
+      // Test 6: Top bit set is bigger in unsigned (0x7FFFFFFF < 0x80000000)
+      dut.io.operandA.poke("h7FFFFFFF".U)
+      dut.io.operandB.poke("h80000000".U)
+      dut.io.aluResult.expect("h00000001".U)
+      println("PASS: Test 6 - Unsigned: 0x7FFFFFFF < 0x80000000 gives 1")
+      dut.clock.step(1)
+
+      // Test 7: Nothing is smaller than zero in unsigned
+      dut.io.operandA.poke("hFFFFFFFF".U)
+      dut.io.operandB.poke("h00000000".U)
+      dut.io.aluResult.expect("h00000000".U)
+      println("PASS: Test 7 - Unsigned: nothing is less than 0")
+      dut.clock.step(1)
+
+      println("---------------------------------------")
+      println("ALL 7 SLTU TEST CASES PASSED SUCCESSFULLY")
+      println("---------------------------------------")
+    }
+  }
+}
+
+// Test SRA operation
+class ALUSraTest extends AnyFlatSpec with ChiselScalatestTester {
+
+  "ALU_SRA_Tester" should "test SRA operation" in {
+
+    test(new ALU).withAnnotations(Seq(WriteVcdAnnotation)) { dut =>
+
+      dut.clock.setTimeout(0)
+
+      // Test 1: Basic right shift of a positive number (20 >> 2 = 5)
+      dut.io.operandA.poke("h00000014".U)
+      dut.io.operandB.poke(2.U)
+      dut.io.operation.poke(ALUOp.SRA)
+      dut.io.aluResult.expect("h00000005".U)
+      println("PASS: Test 1 - Positive: 20 >> 2 = 5")
+      dut.clock.step(1)
+
+      // Test 2: Shift by zero (no change)
+      dut.io.operandA.poke("h12345678".U)
+      dut.io.operandB.poke(0.U)
+      dut.io.aluResult.expect("h12345678".U)
+      println("PASS: Test 2 - Shift by zero")
+      dut.clock.step(1)
+
+      // Test 3: Sign bit is copied (SRA vs SRL trap)
+      dut.io.operandA.poke("h80000000".U)
+      dut.io.operandB.poke(1.U)
+      dut.io.aluResult.expect("hC0000000".U)
+      println("PASS: Test 3 - Sign extension: 0x80000000 >> 1 = 0xC0000000")
+      dut.clock.step(1)
+
+      // Test 4: Negative number halved (-8 >> 1 = -4)
+      dut.io.operandA.poke("hFFFFFFF8".U)
+      dut.io.operandB.poke(1.U)
+      dut.io.aluResult.expect("hFFFFFFFC".U)
+      println("PASS: Test 4 - Negative: -8 >> 1 = -4")
+      dut.clock.step(1)
+
+      // Test 5: -1 stays -1 (all ones stay all ones)
+      dut.io.operandA.poke("hFFFFFFFF".U)
+      dut.io.operandB.poke(5.U)
+      dut.io.aluResult.expect("hFFFFFFFF".U)
+      println("PASS: Test 5 - -1 >> 5 stays -1")
+      dut.clock.step(1)
+
+      // Test 6: Maximum shift (31) of a negative number
+      dut.io.operandA.poke("h80000000".U)
+      dut.io.operandB.poke(31.U)
+      dut.io.aluResult.expect("hFFFFFFFF".U)
+      println("PASS: Test 6 - Negative shifted by 31 = 0xFFFFFFFF")
+      dut.clock.step(1)
+
+      // Test 7: Maximum shift (31) of a positive number
+      dut.io.operandA.poke("h7FFFFFFF".U)
+      dut.io.operandB.poke(31.U)
+      dut.io.aluResult.expect("h00000000".U)
+      println("PASS: Test 7 - Positive shifted by 31 = 0")
+      dut.clock.step(1)
+
+      // Test 8: Shift amount masking (32 acts like 0)
+      dut.io.operandA.poke("h80000000".U)
+      dut.io.operandB.poke(32.U)
+      dut.io.aluResult.expect("h80000000".U)
+      println("PASS: Test 8 - Shift by 32 acts like shift by 0")
+      dut.clock.step(1)
+
+      // Test 9: Shift amount masking (33 acts like 1)
+      dut.io.operandA.poke("h80000000".U)
+      dut.io.operandB.poke(33.U)
+      dut.io.aluResult.expect("hC0000000".U)
+      println("PASS: Test 9 - Shift by 33 acts like shift by 1")
+      dut.clock.step(1)
+
+      println("---------------------------------------")
+      println("ALL 9 SRA TEST CASES PASSED SUCCESSFULLY")
+      println("---------------------------------------")
+    }
+  }
+}
