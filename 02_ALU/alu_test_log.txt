@@ -1,0 +1,3 @@
+[info] passed: total 11, failed 0, errors 0, passed 11, cached 11[0J
+[0J[success] elapsed time: 0 s, cache 100%, 8 disk cache hits[0J
+[0J[0J
