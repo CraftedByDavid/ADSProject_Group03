@@ -60,7 +60,7 @@ class Controller extends Module {
       remainderRegister.io.write := true.B
       divisorRegister.io.load := true.B
       iteration := iteration + 1.U
-    }.elsewhen(iteration === 17.U) {
+    }.elsewhen(iteration === 18.U) {// error 7 : should 18.U instead of 18.U
       remainderRegister.io.write := true.B
       divisorRegister.io.load := true.B
       io.valid := true.B
@@ -87,7 +87,7 @@ class DivisorRegister extends Module {
   })
   val reg = RegInit(0.U(32.W))
   when(io.load) {
-    reg := Cat(0.U(16.W), io.dataLoad)
+    reg := Cat(io.dataLoad,0.U(16.W))// error 4: should swap lower and upper 16 bits
   }.otherwise {
     reg := Cat(0.U, reg(31, 1))
   }
@@ -100,7 +100,7 @@ class QuotientRegister extends Module {
     val dataOut = Output(UInt(16.W))
   })
   val reg = RegInit(0.U(16.W))
-  reg := Cat(reg(13, 0), io.dataIn)
+  reg := Cat(reg(14, 0), io.dataIn)// error 5: should be reg(14,0) instead of reg(13,0)
   io.dataOut := reg
 }
 
@@ -112,7 +112,7 @@ class RemainderRegister extends Module {
     val dataOut = Output(UInt(32.W))
   })
   val reg = RegInit(0.U(32.W))
-  when(io.write) {
+  when(!io.write) {// error 6 should (!io.write) than (io.write)
     reg := io.dataIn
   }.otherwise {
     reg := io.dataWrite

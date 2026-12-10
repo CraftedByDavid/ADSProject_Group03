@@ -43,8 +43,8 @@ class SignCalc extends Module {
     val r_sign = Output(Bool())
   })
 
-  io.q_sign := io.a(15) | io.b(15)
-  io.r_sign := io.b(15)
+  io.q_sign := io.a(15) ^ io.b(15)//error 1--it was 'or' here
+  io.r_sign := io.a(15)//error 2 -- it should be the sign of the divident
 }
 
 class ToUnsigned extends Module {
@@ -54,7 +54,7 @@ class ToUnsigned extends Module {
   })
 
   when(io.valueIn(15)) {
-    io.valueOut := (~io.valueIn).asUInt
+    io.valueOut := (~io.valueIn).asUInt + 1.U// error3 -- should be ~(x) +1 for finding 2's complement
   }.otherwise {
     io.valueOut := io.valueIn.asUInt
   }
@@ -67,7 +67,7 @@ class ToSigned extends Module {
     val valueOut = Output(SInt(16.W))
   })
 
-  when(!io.sign) {
+  when(io.sign) {
     io.valueOut := (~io.valueIn + 1.U).asSInt
   }.otherwise {
     io.valueOut := io.valueIn.asSInt
